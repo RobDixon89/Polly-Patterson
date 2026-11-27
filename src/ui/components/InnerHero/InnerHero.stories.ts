@@ -1,4 +1,4 @@
-import { wideImage } from '../../fixtures';
+import { squareImage } from '../../fixtures';
 import InnerHero from './InnerHero.astro';
 
 const ctas = [
@@ -11,8 +11,7 @@ export default {
   component: InnerHero,
   args: {
     title: 'About us',
-    description: 'An inner page banner with a background image.',
-    backgroundImage: wideImage,
+    description: 'An inner page banner.',
     theme: 'dark',
   },
   argTypes: { theme: { control: 'inline-radio', options: ['light', 'dark'] } },
@@ -27,10 +26,9 @@ export const Article = {
     eyebrow: '10th November 2026',
     title: 'An example article',
     tag: 'article',
+    image: squareImage,
   },
 };
-
-export const NoImage = { args: { backgroundImage: undefined } };
 
 // Up to two CTAs under the introduction (the Inner Hero block and the article listing)
 export const WithCtas = { args: { ctas } };

@@ -20,7 +20,7 @@ const external = linkHref(block.external_url)
     description={block.description}
     eyebrow={formatDate(block.published_date)}
     tag={articleType(block)}
-    backgroundImage={imageModel(block.image)}
+    image={imageModel(block.image)}
     theme="dark"
   />
   {!external && block.body?.map((section) => <StoryblokBlock block={section} url={url} />)}

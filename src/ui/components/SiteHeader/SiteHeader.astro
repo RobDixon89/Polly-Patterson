@@ -26,7 +26,9 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
       {
         leftLinks.map((link) => (
           <li>
-            <a href={link.href} target={link.target} aria-current={isCurrent(link.href) ? 'page' : undefined}>{link.text}</a>
+            <a href={link.href} target={link.target} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+              {link.text}
+            </a>
           </li>
         ))
       }
@@ -37,7 +39,9 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
       {
         rightLinks.map((link) => (
           <li>
-            <a href={link.href} target={link.target} aria-current={isCurrent(link.href) ? 'page' : undefined}>{link.text}</a>
+            <a href={link.href} target={link.target} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+              {link.text}
+            </a>
           </li>
         ))
       }
@@ -77,56 +81,67 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
 <script>
   import { Device, from } from '../../../cms/utils/media'
 
-  const header = document.querySelector<HTMLElement>('[data-site-header]')
-  const toggle = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]')
-  const tray = header?.querySelector<HTMLElement>('#nav-tray')
+  // View transitions swap in a new header on every navigation: the document-wide listeners below act on whichever
+  // header is current, and `setUp` binds each new one
+  const current = () => {
+    const header = document.querySelector<HTMLElement>('[data-site-header]')
+    const toggle = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]')
+    const tray = header?.querySelector<HTMLElement>('#nav-tray')
+    return header && toggle && tray ? { header, toggle, tray } : undefined
+  }
+  const isOpen = () => !!document.querySelector('[data-site-header][data-menu-open]')
+  // Everything but the tray and its button, so focus stays in the open menu
+  const outside = () => document.querySelectorAll<HTMLElement>('.skip-link, main, footer, [data-site-header] .bar')
 
-  if (header && toggle && tray) {
-    // Everything but the tray and its button, so focus stays in the open menu
-    const outside = () => document.querySelectorAll<HTMLElement>('.skip-link, main, footer, [data-site-header] .bar')
-    const isOpen = () => header.hasAttribute('data-menu-open')
-
-    const setOpen = (open: boolean) => {
-      header.toggleAttribute('data-menu-open', open)
-      toggle.setAttribute('aria-expanded', String(open))
-      tray.inert = !open
-      outside().forEach((element) => (element.inert = open))
-      document.documentElement.style.overflow = open ? 'hidden' : ''
-    }
-
-    toggle.addEventListener('click', () => setOpen(!isOpen()))
-    header.querySelector('[data-menu-overlay]')?.addEventListener('click', () => setOpen(false))
-    tray.addEventListener('click', (event) => {
-      if ((event.target as Element).closest('a')) setOpen(false)
-    })
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && isOpen()) {
-        setOpen(false)
-        toggle.focus()
-      }
-    })
-    // The tray is mobile only: close it when the layout switches to the desktop bar
-    matchMedia(from(Device.TabletLarge)).addEventListener('change', (event) => event.matches && setOpen(false))
+  const setOpen = (open: boolean) => {
+    const menu = current()
+    if (!menu) return
+    menu.header.toggleAttribute('data-menu-open', open)
+    menu.toggle.setAttribute('aria-expanded', String(open))
+    menu.tray.inert = !open
+    outside().forEach((element) => (element.inert = open))
+    document.documentElement.style.overflow = open ? 'hidden' : ''
   }
 
-  if (header) {
-    // Hide while scrolling down (once past the header), show again as soon as scrolling turns upwards
-    let lastY = scrollY
-    addEventListener(
-      'scroll',
-      () => {
-        const y = scrollY
-        const down = y > lastY && y > header.offsetHeight
-        if (!header.hasAttribute('data-menu-open') && Math.abs(y - lastY) > 2) {
-          header.toggleAttribute('data-header-hidden', down)
-        }
-        lastY = y
-      },
-      { passive: true },
-    )
+  const setUp = () => {
+    const header = document.querySelector<HTMLElement>('[data-site-header]')
+    if (!header) return
+    const menu = current()
+    menu?.toggle.addEventListener('click', () => setOpen(!isOpen()))
+    header.querySelector('[data-menu-overlay]')?.addEventListener('click', () => setOpen(false))
+    menu?.tray.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) setOpen(false)
+    })
     // Keyboard users tabbing into a hidden header need to see it
     header.addEventListener('focusin', () => header.removeAttribute('data-header-hidden'))
   }
+
+  setUp()
+  document.addEventListener('astro:after-swap', setUp)
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isOpen()) {
+      setOpen(false)
+      current()?.toggle.focus()
+    }
+  })
+  // The tray is mobile only: close it when the layout switches to the desktop bar
+  matchMedia(from(Device.TabletLarge)).addEventListener('change', (event) => event.matches && setOpen(false))
+
+  // Hide while scrolling down (once past the header), show again as soon as scrolling turns upwards
+  let lastY = scrollY
+  addEventListener(
+    'scroll',
+    () => {
+      const header = document.querySelector<HTMLElement>('[data-site-header]')
+      const y = scrollY
+      if (header && !header.hasAttribute('data-menu-open') && Math.abs(y - lastY) > 2) {
+        header.toggleAttribute('data-header-hidden', y > lastY && y > header.offsetHeight)
+      }
+      lastY = y
+    },
+    { passive: true },
+  )
 </script>
 
 <style lang="scss">
@@ -255,11 +270,21 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
   }
 
   [data-menu-open] {
-    .wing-m { transform: scale(0, 1); }
-    .wing-tl { transform: rotate(45deg) translate(0.3em, 0); }
-    .wing-tr { transform: rotate(-45deg) translate(-0.3em, 0); }
-    .wing-br { transform: rotate(45deg) translate(-0.3em, 0); }
-    .wing-bl { transform: rotate(-45deg) translate(0.3em, 0); }
+    .wing-m {
+      transform: scale(0, 1);
+    }
+    .wing-tl {
+      transform: rotate(45deg) translate(0.3em, 0);
+    }
+    .wing-tr {
+      transform: rotate(-45deg) translate(-0.3em, 0);
+    }
+    .wing-br {
+      transform: rotate(45deg) translate(-0.3em, 0);
+    }
+    .wing-bl {
+      transform: rotate(-45deg) translate(0.3em, 0);
+    }
   }
 
   .overlay {

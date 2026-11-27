@@ -3,10 +3,12 @@ import type { StoryblokRichtext } from '../../../cms/types/gen/storyblok'
 import type { CtaModel, ImageModel, SectionTheme } from '../../types'
 import ArticleTag from '../ArticleTag/ArticleTag.astro'
 import Button from '../Button/Button.astro'
+import { HOME_HERO_IMAGE } from '../../imageLayouts'
+import Image from '../Image/Image.astro'
 import RichText from '../RichText/RichText.astro'
 import SectionWrapper from '../SectionWrapper/SectionWrapper.astro'
 
-// The inner pages' banner: the page title over an optional background image (SectionWrapper's, tinted for contrast).
+// The inner pages' banner: the page title, or with an `image`, the title on a panel beside it.
 // Used by the Inner Hero block and, with the story's own fields, the article listing and articles.
 type Props = {
   title: string
@@ -17,45 +19,63 @@ type Props = {
   /** A short line above the title, e.g. an article's date */
   eyebrow?: string
   /** Resource tag, shown alongside the eyebrow */
-  tag?: string;
+  tag?: string
   /** Up to two CTAs under the introduction */
   ctas?: CtaModel[]
-  backgroundImage?: ImageModel
+  /** Beside the text instead of behind it, the text on a panel in the opposite theme over its edge (articles) */
+  image?: ImageModel
   theme?: SectionTheme
   id?: string
   [attr: string]: unknown
 }
 
-const { title, introduction, description, eyebrow, tag, ctas = [], backgroundImage, theme, id, ...attrs } = Astro.props
+const { title, introduction, description, eyebrow, tag, ctas = [], image, theme = 'light', id, ...attrs } = Astro.props
 ---
 
-<SectionWrapper as="header" id={id} theme={theme} layout="full-width" backgroundImage={backgroundImage} eager class="hero" {...attrs}>
-  <div class="site-wide body">
-    {eyebrow || tag ? (
-      <div class="eyebrow-tag">
-        {eyebrow && <p class="eyebrow">{eyebrow}</p>}
-        {tag && <ArticleTag tag={tag} />}
-      </div>
-    ) : null}
-    <h1>{title}</h1>
-    <RichText document={introduction} class="introduction" />
-    {description && <p class="introduction">{description}</p>}
+<SectionWrapper as="header" id={id} theme={theme} layout="full-width" class="hero" {...attrs}>
+  <div class="site-wide body" data-split={image ? '' : undefined} data-article-banner={image ? '' : undefined}>
+    <div class="copy" data-section-theme={image ? (theme === 'dark' ? 'light' : 'dark') : undefined}>
+      {
+        eyebrow || tag ? (
+          <div class="eyebrow-tag">
+            {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+            {tag && <ArticleTag tag={tag} />}
+          </div>
+        ) : null
+      }
+      <h1>{title}</h1>
+      <RichText document={introduction} class="introduction" />
+      {description && <p class="introduction">{description}</p>}
+      {
+        ctas.length > 0 && (
+          <div class="ctas">
+            {ctas.slice(0, 2).map((cta) => (
+              <Button variant={cta.variant} href={cta.href} target={cta.target} externalLabel={cta.externalLabel}>
+                {cta.text}
+              </Button>
+            ))}
+          </div>
+        )
+      }
+    </div>
     {
-      ctas.length > 0 && (
-        <div class="ctas">
-          {ctas.slice(0, 2).map((cta) => (
-            <Button variant={cta.variant} href={cta.href} target={cta.target} externalLabel={cta.externalLabel}>
-              {cta.text}
-            </Button>
-          ))}
+      image && (
+        <div class="media">
+          <Image image={image} {...HOME_HERO_IMAGE} loading="eager" class="image" />
         </div>
       )
     }
   </div>
 </SectionWrapper>
 
+<script>
+  import '../../articleTransition'
+</script>
+
 <style lang="scss">
+  @use '@styles/functions/animate' as *;
   @use '@styles/functions/fluid' as *;
+  @use '@styles/functions/media' as *;
   @use '@styles/mixins/typography' as *;
 
   .hero {
@@ -69,6 +89,77 @@ const { title, introduction, description, eyebrow, tag, ctas = [], backgroundIma
 
     > :global(*) {
       max-inline-size: 900px;
+    }
+  }
+
+  // Text and image side by side (stacked on mobile), the text's panel over the image's edge
+  .body[data-split] {
+    --overlap: #{fluid(24, 64)};
+
+    display: grid;
+    align-items: center;
+
+    > :global(*) {
+      max-inline-size: none;
+    }
+
+    @include from($bp-tablet) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .copy[data-section-theme] {
+    position: relative;
+    z-index: 1;
+    padding: #{fluid(24, 48)};
+    border-radius: calc(var(--imageBorderRadius) * 1.5);
+
+    @include from($bp-tablet) {
+      grid-area: 1 / 1;
+      margin-inline-end: calc(var(--overlap) * -1);
+    }
+  }
+
+  .media {
+    margin-block-start: calc(var(--overlap) * -1);
+    margin-inline: var(--overlap);
+
+    @include from($bp-tablet) {
+      grid-area: 1 / 2;
+      margin: 0;
+    }
+
+    :global(.image) {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      border-radius: calc(var(--imageBorderRadius) * 1.25);
+    }
+  }
+
+  // The article image morph (ui/articleTransition.ts): the card's crop and the banner's differ, so both fill the
+  // morphing box, cropped rather than stretched, inside the banner image's rounded corners (cropping would cut off the
+  // snapshots' own)
+  @include shouldAnimate {
+    :global(::view-transition-image-pair(article-image)) {
+      overflow: clip;
+      border-radius: calc(var(--imageBorderRadius) * 1.25);
+    }
+
+    :global(::view-transition-old(article-image)),
+    :global(::view-transition-new(article-image)) {
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    // A little slower than the page's fade, so the image and title can be followed into the banner
+    :global(::view-transition-group(article-image)),
+    :global(::view-transition-group(article-title)),
+    :global(::view-transition-old(article-image)),
+    :global(::view-transition-new(article-image)),
+    :global(::view-transition-old(article-title)),
+    :global(::view-transition-new(article-title)) {
+      animation-duration: 0.45s;
     }
   }
 

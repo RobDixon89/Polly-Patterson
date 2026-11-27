@@ -12,7 +12,10 @@ export default defineComponentSchema({
   schema: {
     title: text({ display_name: 'Title', required: true }),
     introduction: richTextReduced({ display_name: 'Introduction' }),
-    image: sizedImage(FULL_SCREEN_IMAGE, { display_name: 'Image', description: 'Optional. The banner background.' }),
+    image: sizedImage(FULL_SCREEN_IMAGE, {
+      display_name: 'Image',
+      description: 'Optional. The image shown when the page is shared, unless its SEO fields set one.',
+    }),
     ctas: ctas(2),
     ...seoFields(),
   },

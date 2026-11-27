@@ -1,7 +1,13 @@
 ---
 import type { HTMLTag } from 'astro/types'
 import { FULL_SCREEN_SOURCES } from '../../devices'
-import { BACKGROUND_TINTS, BACKGROUND_TINT_DEFAULT, type BackgroundTint, type ImageModel, type SectionTheme } from '../../types'
+import {
+  BACKGROUND_TINTS,
+  BACKGROUND_TINT_DEFAULT,
+  type BackgroundTint,
+  type ImageModel,
+  type SectionTheme,
+} from '../../types'
 import Image from '../Image/Image.astro'
 
 // Root of every section: theme, section spacing, the site-width inner and the optional background image in one place.
@@ -60,22 +66,42 @@ const tint = BACKGROUND_TINTS[backgroundTint] ?? BACKGROUND_TINTS[BACKGROUND_TIN
 >
   {
     backgroundImage && (
-      <Image image={backgroundImage} sources={FULL_SCREEN_SOURCES} loading={eager ? 'eager' : 'lazy'} class="section-background" />
+      <Image
+        image={backgroundImage}
+        sources={FULL_SCREEN_SOURCES}
+        loading={eager ? 'eager' : 'lazy'}
+        class="section-background"
+      />
     )
   }
-  {layout === 'full-width' ? <slot /> : <div class="site-wide inner"><slot /></div>}
+  {
+    layout === 'full-width' ? (
+      <slot />
+    ) : (
+      <div class="site-wide inner">
+        <slot />
+      </div>
+    )
+  }
 </Tag>
 
 <script>
   import { inView, scroll } from 'motion'
-import { BACKGROUND_TINT_DEFAULT, BACKGROUND_TINTS, SECTION_THEMES, type BackgroundTint, type SectionTheme } from '../../types'
+  import {
+    BACKGROUND_TINT_DEFAULT,
+    BACKGROUND_TINTS,
+    SECTION_THEMES,
+    type BackgroundTint,
+    type SectionTheme,
+  } from '../../types'
 
   const tracked = new WeakSet<Element>()
   const percent = (value: number) => `${(value * 100).toFixed(2)}%`
-  const layer = document.querySelector<HTMLElement>('[data-background-layer]')
   const motion = matchMedia('(prefers-reduced-motion: no-preference)').matches
   // Each section's wrapper in the shared layer
   const layered = new Map<HTMLElement, HTMLElement>()
+  // Stops tracking the page's sections, before a view transition swaps the page out
+  let stops: Array<() => void> = []
 
   // The wrapper takes the section's colour and tint, so the gradient covers (and fades with) the image
   const syncColours = (section: HTMLElement, item: HTMLElement) => {
@@ -85,7 +111,8 @@ import { BACKGROUND_TINT_DEFAULT, BACKGROUND_TINTS, SECTION_THEMES, type Backgro
 
   // An image in the fixed layer is always "in view", so the browser's lazy loading would fetch it straight away: hold
   // its sources back until its section is near
-  const sourced = (element: HTMLElement) => [element, ...element.querySelectorAll<HTMLElement>('img, source')].filter((node) => node.matches('img, source'))
+  const sourced = (element: HTMLElement) =>
+    [element, ...element.querySelectorAll<HTMLElement>('img, source')].filter((node) => node.matches('img, source'))
   const holdBack = (element: HTMLElement) => {
     for (const node of sourced(element)) {
       for (const name of ['srcset', 'src']) {
@@ -104,6 +131,8 @@ import { BACKGROUND_TINT_DEFAULT, BACKGROUND_TINTS, SECTION_THEMES, type Backgro
   }
 
   const track = () => {
+    // Part of the page, so a view transition brings a new one
+    const layer = document.querySelector<HTMLElement>('[data-background-layer]')
     for (const section of document.querySelectorAll<HTMLElement>('[data-section-theme].section')) {
       if (tracked.has(section)) continue
       tracked.add(section)
@@ -112,8 +141,16 @@ import { BACKGROUND_TINT_DEFAULT, BACKGROUND_TINTS, SECTION_THEMES, type Backgro
       // a section that fits on screen (like a banner under the sticky header) reaches 100% without more scrolling
       const view = { centre: 0, whole: 0 }
       const updateView = () => section.style.setProperty('--viewProgress', String(Math.max(view.centre, view.whole)))
-      scroll((value: number) => ((view.centre = value), updateView()), { target: section, offset: ['start end', 'center center'] })
-      scroll((value: number) => ((view.whole = value), updateView()), { target: section, offset: ['start end', 'end end'] })
+      stops.push(
+        scroll((value: number) => ((view.centre = value), updateView()), {
+          target: section,
+          offset: ['start end', 'center center'],
+        }),
+        scroll((value: number) => ((view.whole = value), updateView()), {
+          target: section,
+          offset: ['start end', 'end end'],
+        }),
+      )
 
       // Over the section's whole trip across the screen (top enters at the bottom → bottom leaves at the top): 0% until
       // 15%, up to 100% by 33%, 100% to 66%, back to 0% at the end
@@ -126,7 +163,7 @@ import { BACKGROUND_TINT_DEFAULT, BACKGROUND_TINTS, SECTION_THEMES, type Backgro
           if (image?.getAttribute('loading') !== 'eager') {
             holdBack(shared)
             // A screen ahead of (or behind) the viewport
-            inView(section, () => void load(shared), { margin: '100% 0px 100% 0px' })
+            stops.push(inView(section, () => void load(shared), { margin: '100% 0px 100% 0px' }))
           }
           item = document.createElement('div')
           syncColours(section, item)
@@ -135,20 +172,22 @@ import { BACKGROUND_TINT_DEFAULT, BACKGROUND_TINTS, SECTION_THEMES, type Backgro
           layered.set(section, item)
           section.dataset.background = 'shared'
         }
-        scroll(
-          (trip: number) => {
-            const value = percent(Math.max(0, Math.min(1, (trip - 0.15) / 0.18, (1 - trip) / 0.34)))
-            section.style.setProperty('--backgroundProgress', value)
-            item?.style.setProperty('--backgroundProgress', value)
-          },
-          { target: section, offset: ['start end', 'end start'] },
+        stops.push(
+          scroll(
+            (trip: number) => {
+              const value = percent(Math.max(0, Math.min(1, (trip - 0.15) / 0.18, (1 - trip) / 0.34)))
+              section.style.setProperty('--backgroundProgress', value)
+              item?.style.setProperty('--backgroundProgress', value)
+            },
+            { target: section, offset: ['start end', 'end start'] },
+          ),
         )
       }
 
       // `data-animate="true"` once the section's top is 40% of the way into the viewport, for one-off entrance
       // animations (the `animate()` and `fade-in-*` mixins in functions/_animate.scss)
       section.dataset.animate = 'false'
-      inView(section, () => void (section.dataset.animate = 'true'), { margin: '0px 0px -40% 0px' })
+      stops.push(inView(section, () => void (section.dataset.animate = 'true'), { margin: '0px 0px -40% 0px' }))
     }
   }
 
@@ -180,7 +219,9 @@ import { BACKGROUND_TINT_DEFAULT, BACKGROUND_TINTS, SECTION_THEMES, type Backgro
       }
       const block = uid ? findBlock(story?.content, uid) : undefined
       if (!block) continue
-      const theme = SECTION_THEMES.includes(block.theme as SectionTheme) ? (block.theme as SectionTheme) : SECTION_THEMES[0]
+      const theme = SECTION_THEMES.includes(block.theme as SectionTheme)
+        ? (block.theme as SectionTheme)
+        : SECTION_THEMES[0]
       section.dataset.sectionTheme = theme
       const hasImage = !!(block.background_image as { filename?: string } | undefined)?.filename
       if (hasImage) {
@@ -214,6 +255,13 @@ import { BACKGROUND_TINT_DEFAULT, BACKGROUND_TINTS, SECTION_THEMES, type Backgro
 
   track()
   document.addEventListener('storyblok-live-preview-updated', resync)
+  // View transitions: stop tracking the old page, then track the new one
+  document.addEventListener('astro:before-swap', () => {
+    stops.forEach((stop) => stop())
+    stops = []
+    layered.clear()
+  })
+  document.addEventListener('astro:after-swap', track)
 </script>
 
 <style lang="scss">

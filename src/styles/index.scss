@@ -1,4 +1,5 @@
 @use 'variables/colours' as *;
+@use 'functions/animate' as *;
 @use 'functions/fluid' as *;
 @use 'fonts/font-variables' as *;
 @use 'mixins/theme' as *;
@@ -25,7 +26,10 @@
   html {
     -webkit-text-size-adjust: none;
     text-size-adjust: none;
-    scroll-behavior: smooth;
+
+    @include shouldAnimate {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
@@ -108,6 +112,16 @@
   }
 
   @include section-themes;
+
+  // View transitions: pages change straight away when the user asks for less motion. The site's own transition styles
+  // only apply with `shouldAnimate`; this also stops the browser's default cross-fade and morphs.
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+  }
 
   .site-wide {
     inline-size: 100%;

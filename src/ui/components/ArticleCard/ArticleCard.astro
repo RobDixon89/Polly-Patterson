@@ -47,9 +47,9 @@ const {
 const Heading = `h${headingLevel}` as 'h2' | 'h3'
 ---
 
-<article class:list={['card', feature && 'feature']}>
+<article class:list={['card', feature && 'feature']} data-article-card>
   {image && <Image image={image} sizes={imageLayout.sizes} sources={imageLayout.sources} class="image" />}
-  <a href={href} rel={external ? 'noopener' : undefined}>
+  <a href={href} rel={external ? 'noopener' : undefined} target={external ? '_blank' : '_self'}>
     {
       date && (
         <time datetime={dateTime} class="date">
@@ -74,6 +74,10 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3'
     {type && <ArticleTag tag={type} />}
   </a>
 </article>
+
+<script>
+  import '../../articleTransition'
+</script>
 
 <style lang="scss">
   @use '@styles/functions/animate' as *;
@@ -100,6 +104,7 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3'
       inline-size: 100%;
       block-size: 100%;
       padding: var(--acPadding);
+      z-index: 1;
 
       @include hover-focus {
         .title {

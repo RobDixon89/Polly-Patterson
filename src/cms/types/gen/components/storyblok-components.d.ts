@@ -85,8 +85,6 @@ export interface InnerHero {
   ctas?: Cta[];
   anchor_id?: string;
   theme?: "" | "light" | "dark";
-  background_image?: StoryblokAsset;
-  background_tint?: "" | "none" | "subtle" | "light" | "medium" | "strong" | "heavy";
   component: "inner_hero";
   _uid: string;
   [k: string]: unknown;

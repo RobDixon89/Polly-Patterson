@@ -10,20 +10,21 @@ import SectionWrapper from '../SectionWrapper/SectionWrapper.astro'
 type Props = ComponentProps<typeof Pagination> & {
   articles: Array<Omit<ComponentProps<typeof ArticleCard>, 'feature' | 'imageLayout'> & { key: string }>
   emptyLabel: string
+  /** The section's id: the page links end with it, so paging lands at the top of the list */
+  id?: string
 }
 
-const { articles, emptyLabel, ...pagination } = Astro.props
+const { articles, emptyLabel, id, ...pagination } = Astro.props
 
 const gridLayout = pagination.page === 1 ? 'first' : pagination.page % 2 === 0 ? 'even' : 'odd'
 ---
 
-<SectionWrapper>
+<SectionWrapper id={id} data-article-listing>
   {
     articles.length ? (
       <ul class="grid" data-layout={gridLayout}>
         {articles.map(({ key, ...card }, i) => (
           <li>
-            {i + 1}
             {gridLayout === 'first' && i === 0 ? (
               <ArticleCard {...card} feature imageLayout={FEATURE_CARD_IMAGE} />
             ) : (
@@ -112,3 +113,118 @@ const gridLayout = pagination.page === 1 ? 'first' : pagination.page % 2 === 0 ?
     display: flex;
   }
 </style>
+
+<style is:global lang="scss">
+  @use '@styles/functions/animate' as *;
+
+  // Paging (only when the user allows motion): each cell and its card's parts first move and resize to their place in
+  // the next page's grid, still showing the old card, then the old card cross-fades into the new one
+  @include shouldAnimate {
+    ::view-transition-group(*.article-slot) {
+      animation-duration: 0.4s;
+    }
+
+    // A card's parts stay inside their cell
+    ::view-transition-group-children(*.article-slot-cell) {
+      overflow: clip;
+    }
+
+    // The image fills its part as it resizes, cropped rather than stretched, inside the card image's rounded corners
+    // (cropping would cut off the snapshots' own)
+    ::view-transition-image-pair(*.article-slot-image) {
+      overflow: clip;
+      border-radius: var(--imageBorderRadius);
+    }
+
+    ::view-transition-old(*.article-slot-image),
+    ::view-transition-new(*.article-slot-image) {
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    ::view-transition-old(*.article-slot),
+    ::view-transition-new(*.article-slot) {
+      animation-duration: 0.3s;
+      animation-delay: 0.4s;
+      animation-fill-mode: both;
+    }
+
+    ::view-transition-old(*.article-slot) {
+      animation-name: article-slot-out;
+    }
+
+    ::view-transition-new(*.article-slot) {
+      animation-name: article-slot-in;
+    }
+  }
+
+  @keyframes article-slot-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes article-slot-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import type { TransitionBeforePreparationEvent } from 'astro:transitions/client'
+
+  // Paging names each grid cell by its position, and the parts of its card (its image, then its link's children: date,
+  // title, description, tag) inside it, so each cell morphs into the same cell on the next page and its card's parts
+  // resize with it, clipped to it. Only while paging: going anywhere else, the cards fade with the page.
+  let paging = false
+  const nameSlots = (named: boolean) =>
+    document.querySelectorAll<HTMLElement>('[data-article-listing] ul > li').forEach((cell, i) => {
+      const image = cell.querySelector<HTMLElement>('img')
+      const parts = [cell, image, ...cell.querySelectorAll<HTMLElement>('[data-article-card] a > *')]
+      for (const part of parts) {
+        if (!part) continue
+        const kind = part === cell ? 'cell' : part === image ? 'image' : part.classList[0]
+        if (named) {
+          part.style.setProperty('view-transition-name', `article-slot-${i}-${kind}`)
+          part.style.setProperty('view-transition-class', `article-slot article-slot-${kind}`)
+          // Nested in the cell's group, which clips them
+          if (part !== cell) part.style.setProperty('view-transition-group', 'nearest')
+        } else if (part.style.getPropertyValue('view-transition-name').startsWith('article-slot')) {
+          // Only paging's own names: the article morph names a card's image and title too
+          for (const property of ['view-transition-name', 'view-transition-class', 'view-transition-group']) {
+            part.style.removeProperty(property)
+          }
+        }
+      }
+    })
+  document.addEventListener('astro:after-swap', () => {
+    if (paging) {
+      nameSlots(true)
+      // Before the new page is captured, so it morphs in place (Astro has just scrolled to the top)
+      document.querySelector('[data-article-listing]')?.scrollIntoView({ behavior: 'instant' })
+    }
+    paging = false
+  })
+
+  // Paging: scroll up to the start of the list while the next page loads, so its grid morphs in from there
+  document.addEventListener('astro:before-preparation', (event) => {
+    const { sourceElement, loader } = event as TransitionBeforePreparationEvent
+    const listing = sourceElement?.closest('nav')?.closest<HTMLElement>('[data-article-listing]')
+    const smooth = matchMedia('(prefers-reduced-motion: no-preference)').matches
+    // No morph when the user asks for less motion: the next page just replaces this one
+    paging = !!listing && smooth
+    nameSlots(paging)
+    if (!listing) return
+    // Already at the start of the list: nothing to wait for (no scroll, so no `scrollend`)
+    const distance = listing.getBoundingClientRect().top - parseFloat(getComputedStyle(listing).scrollMarginBlockStart)
+    // The timeout is only a fallback for browsers without `scrollend`; a long scroll takes about a second
+    const scrolled = new Promise<void>((resolve) => {
+      if (Math.abs(distance) < 2) return resolve()
+      addEventListener('scrollend', () => resolve(), { once: true })
+      setTimeout(resolve, 2000)
+    })
+    listing.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant' })
+    event.loader = async () => void (await Promise.all([loader(), scrolled]))
+  })
+</script>

@@ -1,6 +1,7 @@
 ---
 import { StoryblokPreview, storyblokEditable } from '@storyblok/astro'
 import { Font } from 'astro:assets'
+import { ClientRouter } from 'astro:transitions'
 import type { GlobalSettings } from '../cms/types/gen/components/storyblok-components'
 import { linkHref, linkModel } from '../cms/utils/blocks'
 import { getGlobalSettings } from '../cms/utils/stories'
@@ -43,7 +44,9 @@ const social = (settings?.social_links ?? []).flatMap(({ network, link }) => {
   return [{ network, href, label: socialLabel(network) }]
 })
 // On the global settings story, every network's icon, so the footer can rebuild its links on a live update
-const socialTemplates = ownSettings ? SOCIAL_NETWORKS.map((network) => ({ network, label: socialLabel(network) })) : undefined
+const socialTemplates = ownSettings
+  ? SOCIAL_NETWORKS.map((network) => ({ network, label: socialLabel(network) }))
+  : undefined
 
 const siteName = t('site.name')
 const pageTitle = title === siteName ? title : t('meta.title', { title, site: siteName })
@@ -68,6 +71,8 @@ const shareImage = image && `${image.src}/m/1200x630`
     {shareImage && <meta property="og:image" content={shareImage} />}
     <Font cssVariable="--font-heading" preload />
     <Font cssVariable="--font-body" preload />
+    {/* Not in the Visual Editor, whose bridge expects full page loads */}
+    {!inEditor && <ClientRouter />}
   </head>
   <body>
     <SkipLink label={t('header.skip_link')} />
