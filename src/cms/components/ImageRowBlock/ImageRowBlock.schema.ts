@@ -7,6 +7,6 @@ export default defineComponentSchema({
   display_name: 'Image Row',
   group: 'Shared',
   schema: {
-    images: images(3, { display_name: 'Images', required: true }),
+    images: images(3, [1600, 900], { display_name: 'Images', required: true }),
   },
 })

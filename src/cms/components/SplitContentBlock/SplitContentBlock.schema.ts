@@ -12,7 +12,7 @@ export default defineComponentSchema({
     title: text({ display_name: 'Title', required: true }),
     content: richTextFull({ display_name: 'Content' }),
     ctas: ctas(2),
-    images: images(4, { display_name: 'Images', required: true }),
+    images: images(4, [1280, 1280], { display_name: 'Images', required: true }),
     image_alignment: option(['left', 'right'], {
       display_name: 'Image Alignment',
       description: 'Which side the images sit on, from tablet width up. On mobile they always come after the text.',

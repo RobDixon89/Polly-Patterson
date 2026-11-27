@@ -1,5 +1,6 @@
 ---
 import type { ComponentProps } from 'astro/types'
+import { FEATURE_CARD_IMAGE, LISTING_CARD_IMAGE } from '../../imageLayouts'
 import ArticleCard from '../ArticleCard/ArticleCard.astro'
 import Pagination from '../Pagination/Pagination.astro'
 import SectionWrapper from '../SectionWrapper/SectionWrapper.astro'
@@ -7,7 +8,7 @@ import SectionWrapper from '../SectionWrapper/SectionWrapper.astro'
 // The article listing's grid: one page of article cards, then the pagination (`Pagination` props). Shows `emptyLabel`
 // when there are no articles.
 type Props = ComponentProps<typeof Pagination> & {
-  articles: Array<ComponentProps<typeof ArticleCard> & { key: string }>
+  articles: Array<Omit<ComponentProps<typeof ArticleCard>, 'feature' | 'imageLayout'> & { key: string }>
   emptyLabel: string
 }
 
@@ -23,7 +24,11 @@ const gridLayout = pagination.page === 1 ? 'first' : pagination.page % 2 === 0 ?
         {articles.map(({ key, ...card }, i) => (
           <li>
             {i + 1}
-            <ArticleCard {...card} feature={gridLayout === 'first' && i === 0} />
+            {gridLayout === 'first' && i === 0 ? (
+              <ArticleCard {...card} feature imageLayout={FEATURE_CARD_IMAGE} />
+            ) : (
+              <ArticleCard {...card} imageLayout={LISTING_CARD_IMAGE} />
+            )}
           </li>
         ))}
       </ul>

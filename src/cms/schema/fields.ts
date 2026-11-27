@@ -44,12 +44,12 @@ export const link = (settings: Settings = {}): SchemaField => ({ type: 'multilin
 
 /**
  * Several images, in the order the editor arranges them. Storyblok can't cap how many an editor picks, so the adapter
- * uses the first `max` and the description says so.
+ * uses the first `max` and the description says so, with the recommended upload size for each image.
  */
-export const images = (max: number, settings: Settings = {}): SchemaField => ({
+export const images = (max: number, size: ImageSize, settings: Settings = {}): SchemaField => ({
   type: 'multiasset',
   filetypes: ['images'],
-  description: `Up to ${max} images, in order; any more are ignored.`,
+  description: withSize(size, `Up to ${max} images, in order; any more are ignored.`),
   tooltip: true,
   ...settings,
 })
@@ -89,11 +89,10 @@ export const sectionFields = (): Record<'anchor_id' | 'theme' | 'background_imag
     tooltip: true,
     default_value: SECTION_THEMES[0],
   }),
-  background_image: image({
+  background_image: sizedImage(FULL_SCREEN_IMAGE, {
     display_name: 'Background Image',
     description:
-      'Optional. Fills the section behind its content, cropped to the screen around the focal point. Recommended 4096 × 2304px, so the tall mobile crop stays sharp; keep the subject near the focal point.',
-    tooltip: true,
+      'Optional. Fills the section behind its content, cropped to the screen around the focal point; keep the subject near the focal point.',
   }),
   background_tint: option(
     Object.keys(BACKGROUND_TINTS).map((value) => ({ name: tintLabel(value as keyof typeof BACKGROUND_TINTS), value })),
@@ -113,9 +112,19 @@ const tintLabel = (value: keyof typeof BACKGROUND_TINTS) =>
 /** An image's recommended upload size in px, `[width, height]` */
 export type ImageSize = readonly [width: number, height: number]
 
-/** An `image()` with its recommended upload size shown to editors. */
-export const sizedImage = ([width, height]: ImageSize, settings: Settings = {}): SchemaField =>
-  image({ description: `Recommended ${width} × ${height}px.`, tooltip: true, ...settings })
+/**
+ * For images that fill the screen (section backgrounds, banners): the tall mobile crop (9:16, 1290px wide) and the
+ * desktop crop (16:9, 2880px wide) in ui/devices.ts both stay sharp.
+ */
+export const FULL_SCREEN_IMAGE: ImageSize = [4096, 2304]
+
+/** `description` with the recommended upload size after it */
+const withSize = ([width, height]: ImageSize, description?: string) =>
+  [description, `Recommended ${width} × ${height}px.`].filter(Boolean).join(' ')
+
+/** An `image()` with its recommended upload size added to its tooltip. */
+export const sizedImage = (size: ImageSize, { description, ...settings }: Settings = {}): SchemaField =>
+  image({ description: withSize(size, description as string | undefined), tooltip: true, ...settings })
 
 const SECTIONS_GROUP = COMPONENT_GROUPS.find(({ name }) => name === 'Sections')!.uuid
 

@@ -1,4 +1,5 @@
 import { articleImage } from '../../fixtures';
+import { FEATURE_CARD_IMAGE, ROW_CARD_IMAGE } from '../../imageLayouts';
 import ArticleCard from './ArticleCard.astro';
 
 export default {
@@ -12,6 +13,7 @@ export default {
     date: '10 November 2026',
     dateTime: '2026-11-10T00:00:00Z',
     image: articleImage,
+    imageLayout: ROW_CARD_IMAGE,
   },
   parameters: { layout: 'padded' },
 };
@@ -26,4 +28,4 @@ export const External = {
   },
 };
 
-export const Featured = { args: { feature: true } };
+export const Featured = { args: { feature: true, imageLayout: FEATURE_CARD_IMAGE } };

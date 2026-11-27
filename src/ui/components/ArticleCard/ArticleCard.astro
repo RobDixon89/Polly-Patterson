@@ -1,12 +1,13 @@
 ---
-import { Device, from } from '../../../cms/utils/media'
+import type { CardImage } from '../../imageLayouts'
 import type { ImageModel } from '../../types'
 import ArticleTag from '../ArticleTag/ArticleTag.astro'
 import ExternalIcon from '../ExternalIcon/ExternalIcon.astro'
 import Image from '../Image/Image.astro'
 
 // An article card. The whole card is one link (the title's, stretched over the card). `feature` makes it a wide card
-// with the image beside the text from tablet width up (Latest Articles' first article).
+// with the image beside the text from tablet width up (Latest Articles' first article). Only the parent knows how wide
+// the card is, so it sets `imageLayout` (presets in ui/imageLayouts.ts).
 type Props = {
   title: string
   description?: string
@@ -22,6 +23,8 @@ type Props = {
   /** The published date as ISO, for `<time datetime>` */
   dateTime?: string
   image?: ImageModel
+  /** The image's widths and crops where the parent puts the card */
+  imageLayout: CardImage
   feature?: boolean
   /** The title's heading level: 3 inside a section that has its own heading */
   headingLevel?: 2 | 3
@@ -37,6 +40,7 @@ const {
   date,
   dateTime,
   image,
+  imageLayout,
   feature = false,
   headingLevel = 2,
 } = Astro.props
@@ -44,30 +48,7 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3'
 ---
 
 <article class:list={['card', feature && 'feature']}>
-  {
-    image &&
-      (feature ? (
-        <Image
-          image={image}
-          ratio={[16, 9]}
-          sizes={`${from(Device.Tablet)} 60vw, 100vw`}
-          minWidth={480}
-          maxWidth={1600}
-          steps={4}
-          class="image"
-        />
-      ) : (
-        <Image
-          image={image}
-          ratio={[3, 2]}
-          sizes={`${from(Device.Tablet)} 33vw, 100vw`}
-          minWidth={400}
-          maxWidth={1200}
-          steps={4}
-          class="image"
-        />
-      ))
-  }
+  {image && <Image image={image} sizes={imageLayout.sizes} sources={imageLayout.sources} class="image" />}
   <a href={href} rel={external ? 'noopener' : undefined}>
     {
       date && (
@@ -217,7 +198,8 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3'
     margin-inline-start: 6px;
     grid-column: 3;
 
-    svg {
+    :global(svg) {
+      flex-shrink: 0;
       inline-size: 1em;
       block-size: 1em;
     }

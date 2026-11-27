@@ -60,3 +60,10 @@ const extra = isStoryblok ? (sources?.slice(0, -1) ?? []) : []
     <img {...fallback} sizes={'srcset' in fallback ? sizes : undefined} alt={image.alt} loading={loading} decoding="async" class={className} />
   )
 }
+
+<style>
+  /* Callers style the <img> through `class`, so the wrapper must not become a layout box (e.g. a card's grid item) */
+  picture {
+    display: contents;
+  }
+</style>

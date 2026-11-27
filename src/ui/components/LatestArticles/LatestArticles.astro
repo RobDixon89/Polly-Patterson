@@ -1,12 +1,13 @@
 ---
 import type { ComponentProps } from 'astro/types'
 import type { SectionTheme } from '../../types'
+import { FEATURE_CARD_IMAGE, ROW_CARD_IMAGE } from '../../imageLayouts'
 import ArticleCard from '../ArticleCard/ArticleCard.astro'
 import SectionWrapper from '../SectionWrapper/SectionWrapper.astro'
 
 // The newest articles: the first as a full-width feature card, up to three more in a row beneath, then a round
 // "view all" button to the listing, centred.
-type Card = Omit<ComponentProps<typeof ArticleCard>, 'feature' | 'headingLevel'>
+type Card = Omit<ComponentProps<typeof ArticleCard>, 'feature' | 'headingLevel' | 'imageLayout'>
 type Props = {
   title: string
   description?: string
@@ -28,13 +29,13 @@ const [feature, ...rest] = articles.slice(0, 4)
     <h2>{title}</h2>
     {description && <p class="description">{description}</p>}
   </div>
-  {feature && <ArticleCard {...feature} feature headingLevel={3} />}
+  {feature && <ArticleCard {...feature} feature imageLayout={FEATURE_CARD_IMAGE} headingLevel={3} />}
   {
     rest.length > 0 && (
       <ul class="row">
         {rest.map((card) => (
           <li>
-            <ArticleCard {...card} headingLevel={3} />
+            <ArticleCard {...card} imageLayout={ROW_CARD_IMAGE} headingLevel={3} />
           </li>
         ))}
       </ul>
