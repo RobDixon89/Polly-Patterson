@@ -97,6 +97,7 @@ const iconSvg = (network: SocialNetwork) => {
   @use '@styles/functions/media' as *;
   @use '@styles/mixins/content-styles' as *;
   @use '@styles/mixins/typography' as *;
+  @use '@styles/variables/colours' as *;
 
   .footer {
     background-color: var(--bgColour);
@@ -132,7 +133,7 @@ const iconSvg = (network: SocialNetwork) => {
     gap: 0.5rem;
 
     a {
-      @include circle-fill-hover;
+      @include circle-fill-hover($fill: $accent);
       inline-size: 2.75rem;
       block-size: 2.75rem;
     }

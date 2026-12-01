@@ -21,6 +21,7 @@ $brand-light: rgb(239 224 190);
 
 $dark: -scale($brand-dark);
 $light: -scale($brand-light);
+$accent: #e4c2c8;
 
 /// A palette colour: `dark(500)`, `light(200)`
 @function dark($step) {

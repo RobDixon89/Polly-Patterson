@@ -193,6 +193,8 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
     margin: 0;
     padding: 0;
     list-style: none;
+    text-transform: uppercase;
+    font-weight: 700;
 
     @include from($menu-breakpoint, false) {
       display: flex;
@@ -203,9 +205,31 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
     }
   }
 
+  // Hover and focus: an accent background grows from the left and the text turns the background colour. The current
+  // page's text is accent. The negative margin keeps the padding from shifting the layout.
   .links a,
   .tray a {
-    @include underline-on-hover;
+    @include transition((background-size, color), 0.3s);
+
+    --bgHeight: 87.5%;
+
+    margin: -0.25em -0.5em;
+    padding: 0.25em 0.5em;
+    color: var(--fgColour);
+    text-decoration: none;
+    background: linear-gradient(#{$accent}, #{$accent}) no-repeat left / var(--bgWidth, 0%) var(--bgHeight);
+    background-position: top;
+
+    &[aria-current='page'] {
+      color: $accent;
+    }
+
+    &:not([aria-current='page']) {
+      @include hover-focus {
+        --bgWidth: 100%;
+        color: var(--bgColour);
+      }
+    }
   }
 
   // Menu button: the burger's top and bottom bars are split in two; opening hides the middle bar and turns the four

@@ -132,7 +132,7 @@
 
 // Round buttons (social links, "view all"): on hover and focus a circle in the text colour grows from the centre until
 // it fills the button, and the content turns the background colour. Set the size on the element.
-@mixin circle-fill-hover($duration: 0.3s) {
+@mixin circle-fill-hover($duration: 0.3s, $fill: var(--fgColour)) {
   @include transition((border-color, color), $duration);
   position: relative;
   display: grid;
@@ -150,14 +150,14 @@
     position: absolute;
     inset: -3px;
     z-index: -1;
-    background-color: var(--fgColour);
+    background-color: $fill;
     border-radius: 50%;
     transform: scale(0);
   }
 
   @include hover-focus {
     color: var(--bgColour);
-    border-color: var(--fgColour);
+    border-color: $fill;
 
     &::before {
       transform: scale(1);
