@@ -6,12 +6,12 @@ import type { GlobalSettings } from '../cms/types/gen/components/storyblok-compo
 import { linkHref, linkModel } from '../cms/utils/blocks'
 import { getGlobalSettings } from '../cms/utils/stories'
 import { format } from '../cms/utils/strings'
+import '../styles/index.scss'
 import BackgroundLayer from '../ui/components/BackgroundLayer/BackgroundLayer.astro'
 import SiteFooter from '../ui/components/SiteFooter/SiteFooter.astro'
 import SiteHeader from '../ui/components/SiteHeader/SiteHeader.astro'
 import SkipLink from '../ui/components/SkipLink/SkipLink.astro'
 import { SOCIAL_NETWORKS, type ImageModel, type LinkModel, type SocialNetwork } from '../ui/types'
-import '../styles/index.scss'
 
 type Props = {
   title: string
@@ -83,6 +83,7 @@ const shareImage = image && `${image.src}/m/1200x630`
       currentPath={Astro.url.pathname.replace(/(.)\/$/, '$1')}
       navLabel={t('header.nav_label')}
       menuLabel={t('header.menu_label')}
+      homeLinkLabel={t('header.home_link')}
       {...editable}
     />
     <BackgroundLayer />

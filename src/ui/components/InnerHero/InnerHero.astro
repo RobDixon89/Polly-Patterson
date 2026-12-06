@@ -1,9 +1,9 @@
 ---
 import type { StoryblokRichtext } from '../../../cms/types/gen/storyblok'
+import { INNER_HERO_IMAGE } from '../../imageLayouts'
 import type { CtaModel, ImageModel, SectionTheme } from '../../types'
 import ArticleTag from '../ArticleTag/ArticleTag.astro'
 import Button from '../Button/Button.astro'
-import { HOME_HERO_IMAGE } from '../../imageLayouts'
 import Image from '../Image/Image.astro'
 import RichText from '../RichText/RichText.astro'
 import SectionWrapper from '../SectionWrapper/SectionWrapper.astro'
@@ -61,7 +61,7 @@ const { title, introduction, description, eyebrow, tag, ctas = [], image, theme 
     {
       image && (
         <div class="media">
-          <Image image={image} {...HOME_HERO_IMAGE} loading="eager" class="image" />
+          <Image image={image} {...INNER_HERO_IMAGE} loading="eager" class="image" />
         </div>
       )
     }
@@ -121,8 +121,9 @@ const { title, introduction, description, eyebrow, tag, ctas = [], image, theme 
   }
 
   .media {
-    margin-block-start: calc(var(--overlap) * -1);
+    margin-block-start: calc(var(--overlap) * -0.5);
     margin-inline: var(--overlap);
+    aspect-ratio: 16 / 9;
 
     @include from($bp-tablet) {
       grid-area: 1 / 2;
@@ -132,8 +133,9 @@ const { title, introduction, description, eyebrow, tag, ctas = [], image, theme 
     :global(.image) {
       display: block;
       inline-size: 100%;
-      block-size: auto;
+      block-size: 100%;
       border-radius: calc(var(--imageBorderRadius) * 1.25);
+      object-fit: cover;
     }
   }
 

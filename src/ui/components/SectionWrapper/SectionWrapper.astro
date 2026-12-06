@@ -275,9 +275,10 @@ const tint = BACKGROUND_TINTS[backgroundTint] ?? BACKGROUND_TINTS[BACKGROUND_TIN
     isolation: isolate;
     background-color: var(--bgColour);
     color: var(--fgColour);
-    scroll-margin-block-start: var(--headerHeight, 0);
+    scroll-margin-block-start: var(--scrollMargin, 20px);
     // The breakpoint mixins' container queries resolve against the section, so layouts work outside <main> too (Storybook)
     container-type: inline-size;
+    overflow-x: clip;
   }
 
   // Clipped so the image stays in the section's box while it's there (no shared layer)

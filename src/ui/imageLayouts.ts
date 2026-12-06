@@ -25,6 +25,7 @@ const SPLIT_HALF = { sizes: `${SITE_WIDE} 320px, ${from(Device.Tablet)} 25vw, 50
 
 /** Home Hero's image: the same half-width square as a single Split Content image */
 export const HOME_HERO_IMAGE: ImageTile = { ratio: [1, 1], ...SPLIT_FULL }
+export const INNER_HERO_IMAGE: ImageTile = { ratio: [16, 9], ...SPLIT_FULL }
 
 /**
  * Split Content's tiles: one image fills the square; two share it side by side (each 1:2); three are two squares above

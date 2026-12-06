@@ -1,4 +1,5 @@
 ---
+import Logo from '../../../../public/logo.svg'
 import type { LinkModel } from '../../types'
 
 // The site header. From the large tablet breakpoint: the left links, the logo, the right links. Below it: the logo and
@@ -11,10 +12,11 @@ type Props = {
   currentPath: string
   navLabel: string
   menuLabel: string
+  homeLinkLabel: string
   [attr: string]: unknown
 }
 
-const { siteName, leftLinks, rightLinks, currentPath, navLabel, menuLabel, ...attrs } = Astro.props
+const { siteName, leftLinks, rightLinks, currentPath, navLabel, menuLabel, homeLinkLabel, ...attrs } = Astro.props
 const isCurrent = (href: string) =>
   href === '/' ? currentPath === '/' : currentPath === href || currentPath.startsWith(`${href}/`)
 const hasLinks = leftLinks.length + rightLinks.length > 0
@@ -34,7 +36,9 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
       }
     </ul>
     <!-- Placeholder logo: the site name -->
-    <a href="/" class="logo">{siteName}</a>
+    <a href="/" class="logo" aria-label={homeLinkLabel} aria-current={currentPath === '/' ? 'page' : undefined}
+      ><Logo /></a
+    >
     <ul class="links right">
       {
         rightLinks.map((link) => (
@@ -158,7 +162,10 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
   // Sticky; slides up out of view while scrolling down and back while scrolling up (`data-header-hidden`, set below).
   // Moved with `top`, not a transform: a transform would make the header the containing block for the fixed tray.
   .header {
-    @include transition(inset-block-start, 0.3s);
+    @include transition(inset-block-start, 0.4s);
+
+    --logoSize: #{fluid(146, 220)};
+
     position: sticky;
     inset-block-start: 0;
     z-index: 10;
@@ -166,7 +173,7 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
     color: var(--fgColour);
 
     &[data-header-hidden] {
-      inset-block-start: calc(var(--headerHeight) * -1);
+      inset-block-start: calc(var(--logoSize) * -1);
     }
   }
 
@@ -185,6 +192,45 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
   .logo {
     @include h6;
     @include underline-on-hover;
+
+    --inset: 8px;
+
+    position: relative;
+    width: var(--logoSize);
+    margin-block: -30%;
+
+    &::before {
+      @include transition(opacity, 0.3s);
+
+      content: '';
+      display: block;
+      position: absolute;
+      border-radius: 50%;
+      inset: calc(var(--inset) * 0.5);
+      inline-size: calc(100% - var(--inset));
+      block-size: calc(100% - var(--inset));
+      box-shadow:
+        0px 0.1px 0.1px hsl(var(--shadow-color) / 0.41),
+        0px 1px 1.1px -0.4px hsl(var(--shadow-color) / 0.41),
+        0px 1.9px 2.1px -0.7px hsl(var(--shadow-color) / 0.41),
+        0px 3.1px 3.5px -1.1px hsl(var(--shadow-color) / 0.41),
+        0px 5px 5.6px -1.4px hsl(var(--shadow-color) / 0.41),
+        0px 7.9px 8.9px -1.8px hsl(var(--shadow-color) / 0.41),
+        0px 12px 13.5px -2.1px hsl(var(--shadow-color) / 0.41),
+        0px 17.7px 19.9px -2.5px hsl(var(--shadow-color) / 0.41);
+      z-index: -1;
+      opacity: 0.25;
+    }
+
+    svg {
+      width: 100%;
+    }
+
+    @include hover-focus {
+      &::before {
+        opacity: 0.35;
+      }
+    }
   }
 
   .links {

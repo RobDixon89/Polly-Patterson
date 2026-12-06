@@ -1,7 +1,7 @@
 ---
 import type { StoryblokRichtext } from '../../../cms/types/gen/storyblok'
-import type { BackgroundTint, CtaModel, ImageModel, SectionTheme } from '../../types'
 import { HOME_HERO_IMAGE } from '../../imageLayouts'
+import type { BackgroundTint, CtaModel, ImageModel, SectionTheme } from '../../types'
 import Button from '../Button/Button.astro'
 import Image from '../Image/Image.astro'
 import RichText from '../RichText/RichText.astro'
@@ -23,9 +23,16 @@ type Props = {
 const { title, introduction, image, ctas = [], theme, id, ...attrs } = Astro.props
 ---
 
-<SectionWrapper as="header" id={id} theme={theme} eager {...attrs}>
+<SectionWrapper class="container" as="header" id={id} theme={theme} eager {...attrs}>
   <div class="grid">
-    <div>
+    {
+      image && (
+        <div class="image-container">
+          <Image image={image} {...HOME_HERO_IMAGE} loading="eager" class="image" />
+        </div>
+      )
+    }
+    <div class="copy">
       <h1>{title}</h1>
       <RichText document={introduction} class="introduction" />
       {
@@ -40,22 +47,22 @@ const { title, introduction, image, ctas = [], theme, id, ...attrs } = Astro.pro
         )
       }
     </div>
-    {image && <Image image={image} {...HOME_HERO_IMAGE} loading="eager" class="image" />}
   </div>
 </SectionWrapper>
 
 <style lang="scss">
+  @use '@styles/functions/animate' as *;
   @use '@styles/functions/fluid' as *;
   @use '@styles/functions/media' as *;
   @use '@styles/mixins/typography' as *;
+  @use '@styles/variables/colours' as *;
 
   .grid {
     display: grid;
-    gap: #{fluid(32, 64)};
-    align-items: center;
+    gap: #{fluid(32, 96)};
 
     @include from($bp-tablet) {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 0.8fr 1fr;
     }
   }
 
@@ -64,11 +71,79 @@ const { title, introduction, image, ctas = [], theme, id, ...attrs } = Astro.pro
     margin-block-start: #{fluid(16, 32)};
   }
 
+  .copy {
+    z-index: 1;
+
+    @include from($bp-tablet) {
+      background-color: transparent;
+      text-align: right;
+      padding-block-start: calc(var(--sectionSpacing) * 0.25);
+    }
+
+    > :global(div),
+    > h1 {
+      @include transition((opacity, transform), 0.3s);
+
+      --index: sibling-index();
+
+      transition-delay: calc(0.4s * var(--index, 0));
+
+      [data-animate='false'] & {
+        opacity: 0.01;
+        transform: translateY(16px);
+      }
+    }
+  }
+
   .ctas {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-block-start: #{fluid(24, 32)};
+
+    @include from($bp-tablet) {
+      justify-content: flex-end;
+    }
+  }
+
+  .image-container {
+    @include transition((opacity, transform), 0.3s);
+
+    --padding: #{fluid(16, 32)};
+
+    background-color: $white;
+    padding: var(--padding);
+    padding-block-end: calc(var(--padding) * 4);
+    box-shadow:
+      0px 0.3px 0.3px hsl(var(--shadow-color) / 0.25),
+      0px 1px 1.1px -0.8px hsl(var(--shadow-color) / 0.25),
+      0px 2.3px 2.6px -1.7px hsl(var(--shadow-color) / 0.25),
+      0px 5.6px 6.3px -2.5px hsl(var(--shadow-color) / 0.25);
+    transform: rotate(var(--rotate, -10deg)) translate(var(--translate-x, 0), var(--translate-y, 0))
+      scale(var(--scale, 1));
+    transition-delay: 0.15s;
+
+    [data-animate='false'] & {
+      --translate-y: 10%;
+      --rotate: -16deg;
+      --scale: 0.9;
+
+      opacity: 0.01;
+    }
+
+    @include from($bp-tablet) {
+      --rotate: -16deg;
+      --translate-x: 10%;
+      --translate-y: -10%;
+
+      transition-duration: 0.5s;
+
+      [data-animate='false'] & {
+        --translate-x: 24%;
+        --translate-y: 0;
+        --rotate: -4deg;
+      }
+    }
   }
 
   .grid :global(.image) {

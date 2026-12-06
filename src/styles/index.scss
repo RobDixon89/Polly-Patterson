@@ -12,9 +12,9 @@
     --siteWidth: 1280px;
     --sitePadding: #{fluid(16, 40)};
     --sectionSpacing: #{fluid(48, 96)};
-    // The sticky header's height; sections keep anchor targets clear of it
-    --headerHeight: #{fluid(64, 88)};
+    --headerHeight: #{fluid(72, 128)};
     --imageBorderRadius: #{fluid(6, 10)};
+    --shadow-color: 0deg 0% 0%;
   }
 
   *,
