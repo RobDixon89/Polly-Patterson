@@ -17,7 +17,9 @@ import Image from '../Image/Image.astro'
 //   centre (or the whole section is in view);
 // - `--backgroundProgress` (sections with a background image): over the section's trip across the screen, 0% until
 //   15%, up to 100% by 33%, 100% to 66%, back to 0% by the end; for animating the background;
-// - `data-animate="true"` once its top is 40% of the way into the viewport.
+// - `data-animate="true"` once its top is 40% of the way into the viewport. It starts as `"false"` in the server's HTML,
+//   so the first paint already shows the entrance animations' starting state (the Layout's <noscript> style shows them
+//   without JS).
 //
 // When the user allows motion, background images move into the page's shared `BackgroundLayer` (behind <main>) and
 // fade with their section's `--backgroundProgress`, loading once their section is within a screen of the viewport;
@@ -58,6 +60,7 @@ const tint = BACKGROUND_TINTS[backgroundTint] ?? BACKGROUND_TINTS[BACKGROUND_TIN
 <Tag
   id={id}
   data-section-theme={theme}
+  data-animate="false"
   data-background={backgroundImage ? '' : undefined}
   data-background-tint={backgroundImage ? tint : undefined}
   style={backgroundImage ? `--backgroundTint: ${tint}%` : undefined}

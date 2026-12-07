@@ -42,6 +42,17 @@ Element.prototype.setAttribute = function (name: string, value: string) {
   setAttribute.call(this, name, fixed);
 };
 
+// Story-page layout, keyed on what the page contains. Latest Articles' scroll animation needs a screen of empty page
+// above and below to be seen from start to finish; a lone article card (not inside a section) is capped at the widths
+// it has in the site: a row card's column (410px) and the feature card's full width (1280px).
+const storyStyles = document.createElement('style');
+storyStyles.textContent = `
+  #storybook-root:has(.stack) { padding-block: 120dvh; }
+  body:not(:has(.section)) [data-article-card] { max-inline-size: 410px; }
+  body:not(:has(.section)) [data-article-card].feature { max-inline-size: 1280px; }
+`;
+document.head.append(storyStyles);
+
 export default {
   parameters: {
     layout: 'fullscreen',

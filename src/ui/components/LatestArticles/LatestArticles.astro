@@ -1,12 +1,18 @@
 ---
 import type { ComponentProps } from 'astro/types'
-import type { SectionTheme } from '../../types'
 import { FEATURE_CARD_IMAGE, ROW_CARD_IMAGE } from '../../imageLayouts'
+import type { SectionTheme } from '../../types'
 import ArticleCard from '../ArticleCard/ArticleCard.astro'
 import SectionWrapper from '../SectionWrapper/SectionWrapper.astro'
 
 // The newest articles: the first as a full-width feature card, up to three more in a row beneath, then a round
 // "view all" button to the listing, centred.
+//
+// Scroll animation (tablet up, motion allowed, a full row of three cards): the feature card's image fades in and its
+// title pops once the card is fully in view; the card then stays pinned while the row cards slide up beneath it one by
+// one, and all of them fade out to reveal the "view all" button, which wobbles with the scroll speed. The script sets
+// `--p` (0 to 1) on `.stack`. It plays once: when the section has been scrolled past, `data-played` turns the pinning
+// off and it shows as it does without motion.
 type Card = Omit<ComponentProps<typeof ArticleCard>, 'feature' | 'headingLevel' | 'imageLayout'>
 type Props = {
   title: string
@@ -29,22 +35,111 @@ const [feature, ...rest] = articles.slice(0, 4)
     <h2>{title}</h2>
     {description && <p class="description">{description}</p>}
   </div>
-  {feature && <ArticleCard {...feature} feature imageLayout={FEATURE_CARD_IMAGE} headingLevel={3} />}
-  {
-    rest.length > 0 && (
-      <ul class="row">
-        {rest.map((card) => (
-          <li>
-            <ArticleCard {...card} imageLayout={ROW_CARD_IMAGE} headingLevel={3} />
-          </li>
-        ))}
-      </ul>
-    )
-  }
-  <a href={viewAllHref} class="view-all">{viewAllLabel}</a>
+  <div class="stack" data-pinned={rest.length === 3}>
+    <div class="pin">
+      <div class="cards">
+        {feature && <ArticleCard {...feature} feature imageLayout={FEATURE_CARD_IMAGE} headingLevel={3} />}
+        {
+          rest.length > 0 && (
+            <ul class="row">
+              {rest.map((card, index) => (
+                <li style={`--i: ${index}`}>
+                  <ArticleCard {...card} imageLayout={ROW_CARD_IMAGE} headingLevel={3} />
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+      <a href={viewAllHref} class="view-all">{viewAllLabel}</a>
+    </div>
+  </div>
 </SectionWrapper>
 
+<script>
+  import { inView, scroll } from 'motion'
+
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)').matches
+  const tracked = new WeakSet<Element>()
+  let stops: Array<() => void> = []
+  const buttons = new Set<HTMLElement>()
+
+  // The button's wobble: a damped spring on its rotation, kicked by how far the page just scrolled
+  let angle = 0
+  let velocity = 0
+  let lastY = scrollY
+  let running = false
+  const wobble = () => {
+    const dy = scrollY - lastY
+    lastY = scrollY
+    velocity = (velocity - angle * 0.15 + Math.max(-60, Math.min(60, dy)) * 0.03) * 0.85
+    angle = Math.max(-20, Math.min(20, angle + velocity))
+    for (const button of buttons) button.style.rotate = `${angle.toFixed(2)}deg`
+    running = Math.abs(angle) > 0.05 || Math.abs(velocity) > 0.05 || dy !== 0
+    if (running) requestAnimationFrame(wobble)
+  }
+  addEventListener('scroll', () => running || ((running = true), requestAnimationFrame(wobble)), { passive: true })
+
+  const track = () => {
+    for (const stack of document.querySelectorAll<HTMLElement>('.stack')) {
+      if (tracked.has(stack)) continue
+      tracked.add(stack)
+      const feature = stack.querySelector<HTMLElement>('[data-article-card].feature')
+      // The title pops once the whole card is on screen
+      if (feature) stops.push(inView(feature, () => void (feature.dataset.popped = ''), { amount: 'all' }))
+      if (!motion || !stack.hasAttribute('data-pinned')) continue
+      // The pin's height, so the CSS can stick a pin taller than the screen by its bottom instead
+      const pin = stack.querySelector<HTMLElement>('.pin')
+      if (pin) {
+        const watch = new ResizeObserver(() => stack.style.setProperty('--pinH', `${pin.offsetHeight}px`))
+        watch.observe(pin)
+        stops.push(() => watch.disconnect())
+      }
+      const button = stack.querySelector<HTMLElement>('.view-all')
+      if (button) buttons.add(button)
+      const stopScroll = scroll(
+        (value: number) => {
+          stack.style.setProperty('--p', String(value))
+          stack.toggleAttribute('data-done', value > 0.85)
+        },
+        { target: stack, offset: ['start start', 'end end'] },
+      )
+      // Once the whole stack is above the viewport, the animation has played: drop it for good
+      const passed = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting || entry.boundingClientRect.bottom > 0) return
+        // The stack is above the viewport and about to get shorter: scroll up by the same amount in the same frame, so
+        // what's on screen doesn't move (with the browser's own scroll anchoring off, so it doesn't also correct)
+        const root = document.documentElement
+        // (an absolute position worked out first: the browser clamps scrollY the moment the page gets shorter)
+        const { scrollY: before } = window
+        const height = stack.getBoundingClientRect().height
+        root.style.overflowAnchor = 'none'
+        stack.setAttribute('data-played', '')
+        scrollTo({ top: before + stack.getBoundingClientRect().height - height, behavior: 'instant' })
+        root.style.overflowAnchor = ''
+        if (button) (buttons.delete(button), (button.style.rotate = ''))
+        stopScroll()
+        passed.disconnect()
+      })
+      passed.observe(stack)
+      stops.push(stopScroll, () => passed.disconnect())
+    }
+  }
+
+  track()
+  // Sections added by a Visual Editor live update
+  document.addEventListener('storyblok-live-preview-updated', track)
+  // View transitions: stop tracking the old page, then track the new page
+  document.addEventListener('astro:before-swap', () => {
+    stops.forEach((stop) => stop())
+    stops = []
+    buttons.clear()
+  })
+  document.addEventListener('astro:after-swap', track)
+</script>
+
 <style lang="scss">
+  @use '@styles/functions/animate' as *;
   @use '@styles/functions/fluid' as *;
   @use '@styles/functions/media' as *;
   @use '@styles/mixins/content-styles' as *;
@@ -66,6 +161,10 @@ const [feature, ...rest] = articles.slice(0, 4)
     margin: #{fluid(24, 32)} 0 0;
     padding: 0;
     list-style: none;
+
+    @include from($bp-mobile-large) {
+      grid-template-columns: repeat(2, 1fr);
+    }
 
     @include from($bp-tablet) {
       grid-template-columns: repeat(3, 1fr);
@@ -89,5 +188,105 @@ const [feature, ...rest] = articles.slice(0, 4)
     padding: 1rem;
     font-weight: 700;
     text-align: center;
+
+    // Inverted from the mixin's: filled at rest (text colour fill, background colour text), outlined on hover and focus.
+    // The fill is the button's own background shrinking, not the mixin's ::before: that is a composited layer clipped by
+    // the rounded, faded, rotating button, which glitched while the button was over the cards.
+    @include transition((background-size, color), 0.3s);
+    color: var(--bgColour);
+    border-color: var(--fgColour);
+    background: radial-gradient(circle closest-side, var(--fgColour) 100%, transparent 100%) center / 100% 100% no-repeat
+      border-box;
+
+    &::before {
+      content: none;
+    }
+
+    @include hover-focus {
+      color: var(--fgColour);
+      background-size: 0 0;
+    }
+  }
+
+  // Feature card entrance: the image fades in with its section (SectionWrapper's `data-animate`), then the title pops
+  // once the card is fully in view (`data-popped`, set by the script)
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @include shouldAnimate {
+    .cards :global(.feature .image) {
+      @include transition(opacity, 0.8s);
+    }
+
+    :global([data-animate='false']) .cards :global(.feature .image) {
+      opacity: 0;
+    }
+
+    :global([data-animate='false']) .cards :global(.feature:not([data-popped]) .title) {
+      opacity: 0;
+    }
+
+    .cards :global(.feature[data-popped] .title) {
+      transform-origin: left bottom;
+      animation: pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+  }
+
+  // The pinned stack: a tall track, with the whole grid (the pin) sticking while `--p` runs 0 to 1. Row cards slide up one
+  // by one (0.08 to about 0.55), hold, then everything fades out (0.72 to 0.84) as the button fades in.
+  @include shouldAnimate {
+    @include from($bp-tablet) {
+      .stack[data-pinned]:not([data-played]) {
+        --p: 0;
+        block-size: 350dvh;
+
+        .pin {
+          --out: clamp(0, (var(--p) - 0.72) / 0.12, 1);
+
+          position: sticky;
+          // Under the header, or, when the grid is taller than the screen, higher so its bottom edge stays reachable
+          inset-block-start: min(var(--headerHeight), calc(100dvh - var(--pinH, 0px) - 1rem));
+          display: grid;
+          align-content: start;
+          min-block-size: calc(100dvh - var(--headerHeight));
+        }
+
+        .cards {
+          opacity: calc(1 - var(--out));
+        }
+
+        .row li {
+          transform: translateY(calc((1 - clamp(0, (var(--p) - 0.08 - var(--i) * 0.12) / 0.25, 1)) * 100dvh));
+        }
+
+        .view-all {
+          position: absolute;
+          inset: 0;
+          margin: auto;
+          opacity: var(--out);
+          scale: calc(0.6 + 0.4 * var(--out));
+          pointer-events: none;
+        }
+
+        // Only the visible layer takes clicks
+        &[data-done] {
+          .cards {
+            pointer-events: none;
+          }
+
+          .view-all {
+            pointer-events: auto;
+          }
+        }
+      }
+    }
   }
 </style>

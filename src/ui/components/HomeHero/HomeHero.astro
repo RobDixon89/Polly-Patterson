@@ -58,6 +58,8 @@ const { title, introduction, image, ctas = [], theme, id, ...attrs } = Astro.pro
   @use '@styles/variables/colours' as *;
 
   .grid {
+    --initialDelay: 0.5s;
+
     display: grid;
     gap: #{fluid(32, 96)};
 
@@ -86,7 +88,7 @@ const { title, introduction, image, ctas = [], theme, id, ...attrs } = Astro.pro
 
       --index: sibling-index();
 
-      transition-delay: calc(0.4s * var(--index, 0));
+      transition-delay: calc(var(--initialDelay) + 0.4s * var(--index, 0));
 
       [data-animate='false'] & {
         opacity: 0.01;
@@ -121,7 +123,7 @@ const { title, introduction, image, ctas = [], theme, id, ...attrs } = Astro.pro
       0px 5.6px 6.3px -2.5px hsl(var(--shadow-color) / 0.25);
     transform: rotate(var(--rotate, -10deg)) translate(var(--translate-x, 0), var(--translate-y, 0))
       scale(var(--scale, 1));
-    transition-delay: 0.15s;
+    transition-delay: var(--initialDelay);
 
     [data-animate='false'] & {
       --translate-y: 10%;

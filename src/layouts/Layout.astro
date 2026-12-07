@@ -73,6 +73,8 @@ const shareImage = image && `${image.src}/m/1200x630`
     <Font cssVariable="--font-body" preload />
     {/* Not in the Visual Editor, whose bridge expects full page loads */}
     {!inEditor && <ClientRouter />}
+    {/* Without JS nothing sets data-animate to "true", so show what the entrance animations start hidden */}
+    <noscript><style>[data-animate='false'] * { opacity: 1 !important; transform: none !important; }</style></noscript>
   </head>
   <body>
     <SkipLink label={t('header.skip_link')} />
