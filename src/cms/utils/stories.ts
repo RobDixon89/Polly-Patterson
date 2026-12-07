@@ -30,6 +30,27 @@ export const getStory = async (slug: string, version: Version): Promise<Story | 
   return (await apiClient.stories.get(`${slug}/`, { query })).data?.story
 }
 
+/** A story's path without the leading slash: `home` is `''`, a folder's start page (`articles/`) is the folder (`articles`). */
+export const pagePath = (story: Story) => (story.full_slug === 'home' ? '' : story.full_slug.replace(/\/$/, ''))
+
+/** Every published story with a page (all but the global settings), without `body`: for the static build and the sitemap. */
+export const listPageStories = async (): Promise<Story[]> => {
+  const stories: Story[] = []
+  for (let page = 1; ; page++) {
+    const { data, response } = await apiClient.stories.list({
+      query: { version: 'published', per_page: 100, page, excluding_fields: 'body' },
+    })
+    const batch = data?.stories ?? []
+    stories.push(...batch)
+    if (!batch.length || stories.length >= (Number(response.headers.get('total')) || 0)) break
+  }
+  return stories.filter((story) => story.full_slug !== GLOBAL_SETTINGS_SLUG)
+}
+
+/** An article with an external URL: its card links there, so it has no page of its own worth listing */
+export const isExternalArticle = (story: Story) =>
+  story.content?.component === 'article' && !!linkHref(articleContent(story).external_url)
+
 /** The header and footer content, or undefined when the story doesn't exist yet. */
 export const getGlobalSettings = async (version: Version): Promise<GlobalSettings | undefined> =>
   (await getStory(GLOBAL_SETTINGS_SLUG, version))?.content as GlobalSettings | undefined

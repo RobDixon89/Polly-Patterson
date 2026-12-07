@@ -8,27 +8,22 @@ import { ctaModels } from '../../utils/blocks'
 import { articleCard, listArticles } from '../../utils/stories'
 
 // The article listing: an inner hero from its own fields, then the articles in its folder, newest first, a page at
-// a time (`?page=2`).
+// a time (`/articles/page/2`: the number is in the path, as static pages have no query string).
 type Props = StoryblokBlockComponentProps<ArticleListingModel, BlockExtraProps>
 
 const { block, editable, url } = Astro.props
 const { t, version } = Astro.locals
 
 // The listing is its folder's start page, so its path is the folder
-const folder = url.pathname.replace(/^\/|\/$/g, '')
-const page = Math.max(1, Number.parseInt(url.searchParams.get('page') ?? '1', 10) || 1)
+const [, folder = '', pageNumber] = url.pathname.match(/^\/(.*?)(?:\/page\/(\d+))?\/?$/) ?? []
+const page = Math.max(1, Number(pageNumber) || 1)
 const { articles, pages } = await listArticles(folder, page, version)
 const numbers = Array.from({ length: pages }, (_, index) => index + 1)
 
 // The list's id, at the end of each page link, so paging lands at the top of the list
 const LISTING_ID = 'articles'
 // Keeps the other query parameters, so paging works in the Visual Editor too
-const pageHref = (number: number) => {
-  const target = new URL(url)
-  if (number > 1) target.searchParams.set('page', String(number))
-  else target.searchParams.delete('page')
-  return `${target.pathname}${target.search}#${LISTING_ID}`
-}
+const pageHref = (number: number) => `/${folder}${number > 1 ? `/page/${number}` : ''}${url.search}#${LISTING_ID}`
 
 const externalLabel = t('article.external_label')
 const cards = articles.map((story) => ({ key: story.uuid, ...articleCard(story), externalLabel }))

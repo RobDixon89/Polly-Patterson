@@ -1,6 +1,6 @@
 import Pagination from './Pagination.astro'
 
-const hrefs = ['/articles', '/articles?page=2', '/articles?page=3']
+const hrefs = ['/articles', '/articles/page/2', '/articles/page/3']
 
 export default {
   title: 'Components/Pagination',

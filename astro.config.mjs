@@ -13,8 +13,33 @@ const https =
     ? { cert: readFileSync(cert), key: readFileSync(key) }
     : undefined
 
+// SITE_URL (canonical and sitemap URLs) comes from the environment: Cloudflare Pages settings, or .env locally
+try {
+  process.loadEnvFile()
+} catch {}
+
+/** @type {string | undefined} */
+let command
+
 export default defineConfig({
-  output: 'server',
+  site: process.env.SITE_URL,
+  // `about.html`, which Cloudflare Pages serves at `/about`: no trailing slashes, as in the canonical URLs
+  build: { format: 'file' },
+  integrations: [
+    {
+      // The build is static (webhooks rebuild it). The dev server, which the Visual Editor uses, renders on request
+      // for drafts and live preview.
+      name: 'render-on-request-in-dev',
+      hooks: {
+        'astro:config:setup': (options) => {
+          command = options.command
+        },
+        'astro:route:setup': ({ route }) => {
+          if (command === 'dev') route.prerender = false
+        },
+      },
+    },
+  ],
   fonts: [
     {
       provider: fontProviders.google(),

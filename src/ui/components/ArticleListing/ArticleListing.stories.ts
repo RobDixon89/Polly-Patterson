@@ -1,7 +1,7 @@
 import { articleCards } from '../../fixtures'
 import ArticleListing from './ArticleListing.astro'
 
-const hrefs = ['/articles', '/articles?page=2', '/articles?page=3']
+const hrefs = ['/articles', '/articles/page/2', '/articles/page/3']
 
 // A full page of nine cards (ARTICLES_PER_PAGE), then the pagination
 const articles = Array.from({ length: 9 }, (_, index) => ({ key: String(index), ...articleCards[index % articleCards.length] }))
