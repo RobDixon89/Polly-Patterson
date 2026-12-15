@@ -3,14 +3,29 @@ import { getPayload } from '@storyblok/astro'
 import { StoryblokBlock } from '../cms/storyblok'
 import type { ContentType, GlobalSettings } from '../cms/types/gen/components/storyblok-components'
 import { imageModel } from '../cms/utils/blocks'
-import { GLOBAL_SETTINGS_SLUG, getStory } from '../cms/utils/stories'
+import { GLOBAL_SETTINGS_SLUG, getStory, listArticles, listPageStories, pagePath } from '../cms/utils/stories'
 import Layout from '../layouts/Layout.astro'
 import InnerHero from '../ui/components/InnerHero/InnerHero.astro'
+
+// The static build: every published story, plus each article listing's later pages (`articles/page/2`). The dev server
+// renders on request, so it doesn't use this.
+export const getStaticPaths = async () => {
+  const paths = await Promise.all(
+    (await listPageStories()).map(async (story) => {
+      const path = pagePath(story)
+      if (story.content?.component !== 'article_listing') return [path]
+      const { pages } = await listArticles(path, 1, 'published')
+      return [path, ...Array.from({ length: pages - 1 }, (_, index) => `${path}/page/${index + 2}`)]
+    }),
+  )
+  return paths.flat().map((path) => ({ params: { slug: path || undefined } }))
+}
 
 // Every page is a story at the same path: `/` is `home`, `/about` is `about`, `/articles` is the `articles/` folder's start
 // page. In the Visual Editor the story comes from the editor (live updates) or as a draft.
 const { t, version, inEditor } = Astro.locals
-const slug = Astro.params.slug ?? 'home'
+// A listing's later pages are the listing's story too
+const slug = Astro.params.slug?.replace(/\/page\/\d+$/, '') ?? 'home'
 
 // One URL per page. The editor opens stories at their full slug, so leave its requests alone.
 if (Astro.params.slug === 'home' && !inEditor) {

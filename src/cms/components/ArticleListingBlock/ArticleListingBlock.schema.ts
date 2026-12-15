@@ -1,5 +1,5 @@
 import { defineComponentSchema } from '../../schema/define'
-import { seoFields, sizedImage, text, textarea } from '../../schema/fields'
+import { ctas, FULL_SCREEN_IMAGE, richTextReduced, seoFields, sizedImage, text } from '../../schema/fields'
 
 // The article listing: its fields fill the inner hero, and the articles in the same folder are listed below it.
 export default defineComponentSchema({
@@ -11,8 +11,12 @@ export default defineComponentSchema({
   preview_field: 'title',
   schema: {
     title: text({ display_name: 'Title', required: true }),
-    description: textarea({ display_name: 'Description', description: 'Optional. Shown under the title.', tooltip: true }),
-    image: sizedImage([2560, 1000], { display_name: 'Image', description: 'Optional. The banner background. Recommended 2560 × 1000px.' }),
+    introduction: richTextReduced({ display_name: 'Introduction' }),
+    image: sizedImage(FULL_SCREEN_IMAGE, {
+      display_name: 'Image',
+      description: 'Optional. The image shown when the page is shared, unless its SEO fields set one.',
+    }),
+    ctas: ctas(2),
     ...seoFields(),
   },
 })

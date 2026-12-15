@@ -1,0 +1,11 @@
+---
+import Layout from '../layouts/Layout.astro'
+import InnerHero from '../ui/components/InnerHero/InnerHero.astro'
+
+// 404.html, which Cloudflare Pages serves for unknown paths. The dev server's catch-all route renders its own.
+const { t } = Astro.locals
+---
+
+<Layout title={t('not_found.title')} robots="noindex">
+  <InnerHero title={t('not_found.title')} description={t('not_found.text')} theme="dark" />
+</Layout>

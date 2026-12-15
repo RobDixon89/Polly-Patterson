@@ -5,6 +5,7 @@ import { StoryblokBlock, type BlockExtraProps } from '../../storyblok'
 import type { Article } from '../../types/gen/components/storyblok-components'
 import { imageModel, linkHref } from '../../utils/blocks'
 import { formatDate } from '../../utils/dates'
+import { articleType } from '../../utils/stories'
 
 // An article: a fixed inner hero from its own fields, then its sections, unless it links to another site.
 type Props = StoryblokBlockComponentProps<Article, BlockExtraProps>
@@ -18,7 +19,8 @@ const external = linkHref(block.external_url)
     title={block.title}
     description={block.description}
     eyebrow={formatDate(block.published_date)}
-    backgroundImage={imageModel(block.image)}
+    tag={articleType(block)}
+    image={imageModel(block.image)}
     theme="dark"
   />
   {!external && block.body?.map((section) => <StoryblokBlock block={section} url={url} />)}

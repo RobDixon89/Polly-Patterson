@@ -1,4 +1,5 @@
 ---
+import Logo from '../../../../public/logo.svg'
 import type { LinkModel } from '../../types'
 
 // The site header. From the large tablet breakpoint: the left links, the logo, the right links. Below it: the logo and
@@ -11,10 +12,11 @@ type Props = {
   currentPath: string
   navLabel: string
   menuLabel: string
+  homeLinkLabel: string
   [attr: string]: unknown
 }
 
-const { siteName, leftLinks, rightLinks, currentPath, navLabel, menuLabel, ...attrs } = Astro.props
+const { siteName, leftLinks, rightLinks, currentPath, navLabel, menuLabel, homeLinkLabel, ...attrs } = Astro.props
 const isCurrent = (href: string) =>
   href === '/' ? currentPath === '/' : currentPath === href || currentPath.startsWith(`${href}/`)
 const hasLinks = leftLinks.length + rightLinks.length > 0
@@ -26,18 +28,24 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
       {
         leftLinks.map((link) => (
           <li>
-            <a href={link.href} target={link.target} aria-current={isCurrent(link.href) ? 'page' : undefined}>{link.text}</a>
+            <a href={link.href} target={link.target} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+              {link.text}
+            </a>
           </li>
         ))
       }
     </ul>
     <!-- Placeholder logo: the site name -->
-    <a href="/" class="logo">{siteName}</a>
+    <a href="/" class="logo" aria-label={homeLinkLabel} aria-current={currentPath === '/' ? 'page' : undefined}
+      ><Logo /></a
+    >
     <ul class="links right">
       {
         rightLinks.map((link) => (
           <li>
-            <a href={link.href} target={link.target} aria-current={isCurrent(link.href) ? 'page' : undefined}>{link.text}</a>
+            <a href={link.href} target={link.target} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+              {link.text}
+            </a>
           </li>
         ))
       }
@@ -75,56 +83,69 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
 </header>
 
 <script>
-  const header = document.querySelector<HTMLElement>('[data-site-header]')
-  const toggle = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]')
-  const tray = header?.querySelector<HTMLElement>('#nav-tray')
+  import { Device, from } from '../../../cms/utils/media'
 
-  if (header && toggle && tray) {
-    // Everything but the tray and its button, so focus stays in the open menu
-    const outside = () => document.querySelectorAll<HTMLElement>('.skip-link, main, footer, [data-site-header] .bar')
-    const isOpen = () => header.hasAttribute('data-menu-open')
+  // View transitions swap in a new header on every navigation: the document-wide listeners below act on whichever
+  // header is current, and `setUp` binds each new one
+  const current = () => {
+    const header = document.querySelector<HTMLElement>('[data-site-header]')
+    const toggle = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]')
+    const tray = header?.querySelector<HTMLElement>('#nav-tray')
+    return header && toggle && tray ? { header, toggle, tray } : undefined
+  }
+  const isOpen = () => !!document.querySelector('[data-site-header][data-menu-open]')
+  // Everything but the tray and its button, so focus stays in the open menu
+  const outside = () => document.querySelectorAll<HTMLElement>('.skip-link, main, footer, [data-site-header] .bar')
 
-    const setOpen = (open: boolean) => {
-      header.toggleAttribute('data-menu-open', open)
-      toggle.setAttribute('aria-expanded', String(open))
-      tray.inert = !open
-      outside().forEach((element) => (element.inert = open))
-      document.documentElement.style.overflow = open ? 'hidden' : ''
-    }
-
-    toggle.addEventListener('click', () => setOpen(!isOpen()))
-    header.querySelector('[data-menu-overlay]')?.addEventListener('click', () => setOpen(false))
-    tray.addEventListener('click', (event) => {
-      if ((event.target as Element).closest('a')) setOpen(false)
-    })
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && isOpen()) {
-        setOpen(false)
-        toggle.focus()
-      }
-    })
-    // The tray is mobile only: close it when the layout switches to the desktop bar
-    matchMedia('(min-width: 1024px)').addEventListener('change', (event) => event.matches && setOpen(false))
+  const setOpen = (open: boolean) => {
+    const menu = current()
+    if (!menu) return
+    menu.header.toggleAttribute('data-menu-open', open)
+    menu.toggle.setAttribute('aria-expanded', String(open))
+    menu.tray.inert = !open
+    outside().forEach((element) => (element.inert = open))
+    document.documentElement.style.overflow = open ? 'hidden' : ''
   }
 
-  if (header) {
-    // Hide while scrolling down (once past the header), show again as soon as scrolling turns upwards
-    let lastY = scrollY
-    addEventListener(
-      'scroll',
-      () => {
-        const y = scrollY
-        const down = y > lastY && y > header.offsetHeight
-        if (!header.hasAttribute('data-menu-open') && Math.abs(y - lastY) > 2) {
-          header.toggleAttribute('data-header-hidden', down)
-        }
-        lastY = y
-      },
-      { passive: true },
-    )
+  const setUp = () => {
+    const header = document.querySelector<HTMLElement>('[data-site-header]')
+    if (!header) return
+    const menu = current()
+    menu?.toggle.addEventListener('click', () => setOpen(!isOpen()))
+    header.querySelector('[data-menu-overlay]')?.addEventListener('click', () => setOpen(false))
+    menu?.tray.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) setOpen(false)
+    })
     // Keyboard users tabbing into a hidden header need to see it
     header.addEventListener('focusin', () => header.removeAttribute('data-header-hidden'))
   }
+
+  setUp()
+  document.addEventListener('astro:after-swap', setUp)
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isOpen()) {
+      setOpen(false)
+      current()?.toggle.focus()
+    }
+  })
+  // The tray is mobile only: close it when the layout switches to the desktop bar
+  matchMedia(from(Device.TabletLarge)).addEventListener('change', (event) => event.matches && setOpen(false))
+
+  // Hide while scrolling down (once past the header), show again as soon as scrolling turns upwards
+  let lastY = scrollY
+  addEventListener(
+    'scroll',
+    () => {
+      const header = document.querySelector<HTMLElement>('[data-site-header]')
+      const y = scrollY
+      if (header && !header.hasAttribute('data-menu-open') && Math.abs(y - lastY) > 2) {
+        header.toggleAttribute('data-header-hidden', y > lastY && y > header.offsetHeight)
+      }
+      lastY = y
+    },
+    { passive: true },
+  )
 </script>
 
 <style lang="scss">
@@ -141,7 +162,10 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
   // Sticky; slides up out of view while scrolling down and back while scrolling up (`data-header-hidden`, set below).
   // Moved with `top`, not a transform: a transform would make the header the containing block for the fixed tray.
   .header {
-    @include transition(inset-block-start, 0.3s);
+    @include transition(inset-block-start, 0.4s);
+
+    --logoSize: #{fluid(146, 220)};
+
     position: sticky;
     inset-block-start: 0;
     z-index: 10;
@@ -149,7 +173,7 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
     color: var(--fgColour);
 
     &[data-header-hidden] {
-      inset-block-start: calc(var(--headerHeight) * -1);
+      inset-block-start: calc(var(--logoSize) * -1);
     }
   }
 
@@ -168,6 +192,45 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
   .logo {
     @include h6;
     @include underline-on-hover;
+
+    --inset: 8px;
+
+    position: relative;
+    width: var(--logoSize);
+    margin-block: -30%;
+
+    &::before {
+      @include transition(opacity, 0.3s);
+
+      content: '';
+      display: block;
+      position: absolute;
+      border-radius: 50%;
+      inset: calc(var(--inset) * 0.5);
+      inline-size: calc(100% - var(--inset));
+      block-size: calc(100% - var(--inset));
+      box-shadow:
+        0px 0.1px 0.1px hsl(var(--shadow-color) / 0.41),
+        0px 1px 1.1px -0.4px hsl(var(--shadow-color) / 0.41),
+        0px 1.9px 2.1px -0.7px hsl(var(--shadow-color) / 0.41),
+        0px 3.1px 3.5px -1.1px hsl(var(--shadow-color) / 0.41),
+        0px 5px 5.6px -1.4px hsl(var(--shadow-color) / 0.41),
+        0px 7.9px 8.9px -1.8px hsl(var(--shadow-color) / 0.41),
+        0px 12px 13.5px -2.1px hsl(var(--shadow-color) / 0.41),
+        0px 17.7px 19.9px -2.5px hsl(var(--shadow-color) / 0.41);
+      z-index: -1;
+      opacity: 0.25;
+    }
+
+    svg {
+      width: 100%;
+    }
+
+    @include hover-focus {
+      &::before {
+        opacity: 0.35;
+      }
+    }
   }
 
   .links {
@@ -176,6 +239,8 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
     margin: 0;
     padding: 0;
     list-style: none;
+    text-transform: uppercase;
+    font-weight: 700;
 
     @include from($menu-breakpoint, false) {
       display: flex;
@@ -186,9 +251,31 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
     }
   }
 
+  // Hover and focus: an accent background grows from the left and the text turns the background colour. The current
+  // page's text is accent. The negative margin keeps the padding from shifting the layout.
   .links a,
   .tray a {
-    @include underline-on-hover;
+    @include transition((background-size, color), 0.3s);
+
+    --bgHeight: 87.5%;
+
+    margin: -0.25em -0.5em;
+    padding: 0.25em 0.5em;
+    color: var(--fgColour);
+    text-decoration: none;
+    background: linear-gradient(#{$accent}, #{$accent}) no-repeat left / var(--bgWidth, 0%) var(--bgHeight);
+    background-position: top;
+
+    &[aria-current='page'] {
+      color: $accent;
+    }
+
+    &:not([aria-current='page']) {
+      @include hover-focus {
+        --bgWidth: 100%;
+        color: var(--bgColour);
+      }
+    }
   }
 
   // Menu button: the burger's top and bottom bars are split in two; opening hides the middle bar and turns the four
@@ -253,11 +340,21 @@ const hasLinks = leftLinks.length + rightLinks.length > 0
   }
 
   [data-menu-open] {
-    .wing-m { transform: scale(0, 1); }
-    .wing-tl { transform: rotate(45deg) translate(0.3em, 0); }
-    .wing-tr { transform: rotate(-45deg) translate(-0.3em, 0); }
-    .wing-br { transform: rotate(45deg) translate(-0.3em, 0); }
-    .wing-bl { transform: rotate(-45deg) translate(0.3em, 0); }
+    .wing-m {
+      transform: scale(0, 1);
+    }
+    .wing-tl {
+      transform: rotate(45deg) translate(0.3em, 0);
+    }
+    .wing-tr {
+      transform: rotate(-45deg) translate(-0.3em, 0);
+    }
+    .wing-br {
+      transform: rotate(45deg) translate(-0.3em, 0);
+    }
+    .wing-bl {
+      transform: rotate(-45deg) translate(0.3em, 0);
+    }
   }
 
   .overlay {

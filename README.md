@@ -48,12 +48,12 @@ src/
 
 ## Content model
 
-| Story               | Content type      | Holds                                                                                                         |
-| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------- |
-| `home`, `about`, …  | `page`            | A Banner field (one `home_hero` or `inner_hero`) and a free area (`body`)                                     |
-| `articles/` (start) | `article_listing` | Title, optional description and image for the inner hero; lists the folder's articles, 9 per page (`?page=2`) |
-| `articles/<slug>`   | `article`         | Title, description, image, published date, external URL, free area (hidden when the external URL is set)      |
-| `global/settings`   | `global_settings` | Header links, footer links, social URLs, copyright (`{year}` is replaced)                                     |
+| Story               | Content type      | Holds                                                                                                                  |
+| ------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `home`, `about`, …  | `page`            | A Banner field (one `home_hero` or `inner_hero`) and a free area (`body`)                                              |
+| `articles/` (start) | `article_listing` | Title, optional description and image for the inner hero; lists the folder's articles, 9 per page (`/articles/page/2`) |
+| `articles/<slug>`   | `article`         | Title, description, image, published date, external URL, free area (hidden when the external URL is set)               |
+| `global/settings`   | `global_settings` | Header links, footer links, social URLs, copyright (`{year}` is replaced)                                              |
 
 Every section and banner has `anchor_id`, `theme` (light / dark) and `background_image`, from `sectionFields()`. `SectionWrapper` fills the section with the background image (`object-fit: cover`, under a tint of the theme colour), cropped per device by `FULL_SCREEN_SOURCES` in `src/ui/devices.ts`. Rich text in the Rich Text
 section offers H2–H6, bold, italic, quote, rule, links, lists and the H1–H6, Large, Default, Small and Extra small styles; banner
