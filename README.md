@@ -73,7 +73,8 @@ Edits made in the Storyblok UI are overwritten by the next push.
 ### Strings
 
 Fixed UI text (labels, `aria-label`s, empty states) is in `src/i18n/en_GB.json`. Components read it with
-`Astro.locals.t('key')`. Editors change it in the `strings` datasource, which overrides the JSON within about a minute.
+`Astro.locals.t('key')`. Editors change it in the `strings` datasource, which overrides the JSON: on the site after the next build, and in the
+Visual Editor within about a minute.
 Add a key only when a component needs it, then run `pnpm cms:strings`.
 
 ## Styles
@@ -84,6 +85,31 @@ Add a key only when a component needs it, then run `pnpm cms:strings`.
 - Every transition goes through `transition()` (`functions/_animate.scss`), so none run with reduced motion.
 - Hover styles go through `hover-focus` (`functions/_media.scss`), so keyboard focus gets them too.
 
-## Not done yet
+## Deployment
 
-- No deployment adapter: `astro build` needs one (e.g. `@astrojs/node`) before this goes anywhere.
+Two Cloudflare projects build from the same repository.
+
+**The site: Cloudflare Pages, static.** `pnpm build` writes every published story to `dist/` (`about.html`, served at
+`/about`), with `sitemap.xml` (no external articles, no noindex pages) and `404.html`. Storyblok webhooks trigger a
+rebuild.
+
+| Setting               | Value                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| Build command         | `pnpm build`                                                                                          |
+| Output directory      | `dist`                                                                                                |
+| Environment variables | `STORYBLOK_DELIVERY_API_TOKEN`, `SITE_URL`, `PNPM_VERSION=12.5.1` (Node comes from `.node-version`)   |
+| Webhook               | A Pages deploy hook, added in Storyblok for story publish and unpublish, and datasource entry changes |
+
+**The Visual Editor preview: a Cloudflare Worker, rendered on request.** `EDITOR_PREVIEW=1` adds the
+`@astrojs/cloudflare` adapter, so every page renders on request: drafts when the URL carries the editor's signed
+`_storyblok_tk` parameters, published content otherwise. Every response is `noindex`. The Worker's name is in
+`cloudflare.config.ts`.
+
+| Setting (Workers Builds) | Value                                                                     |
+| ------------------------ | ------------------------------------------------------------------------- |
+| Build command            | `pnpm build`                                                              |
+| Deploy command           | `pnpm exec cf deploy --prebuilt`                                          |
+| Build variables          | `EDITOR_PREVIEW=1`, `STORYBLOK_DELIVERY_API_TOKEN`, `PNPM_VERSION=12.5.1` |
+
+Then set Storyblok's **Settings → Visual Editor → Location** to the Worker's URL (keep `https://localhost:4321/` as a
+second preview URL for local work). To try the Worker locally: `EDITOR_PREVIEW=1 pnpm build`, then `pnpm astro preview`.

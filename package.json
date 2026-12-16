@@ -19,9 +19,10 @@
     "storybook:build": "storybook build"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
     "@storyblok/api-client": "^0.11.0",
     "@storyblok/astro": "^11.0.0",
-    "astro": "^7.4.12",
+    "astro": "^7.5.1",
     "motion": "^14.14.0"
   },
   "devDependencies": {
@@ -29,6 +30,7 @@
     "@storybook-astro/framework": "1.16.0",
     "@storybook/builder-vite": "10.6.7",
     "@types/node": "^24.19.2",
+    "cf": "^1.1.0",
     "jiti": "2.7.0",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^0.14.1",

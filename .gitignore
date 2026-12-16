@@ -32,3 +32,7 @@ certs.off/
 
 # storybook
 storybook-static/
+
+# Cloudflare Worker build output and local state (editor preview)
+.cloudflare/
+.dev.vars*
