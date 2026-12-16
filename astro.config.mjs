@@ -1,4 +1,5 @@
 // @ts-check
+import cloudflare from '@astrojs/cloudflare'
 import { defineConfig, fontProviders } from 'astro/config'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -20,22 +21,25 @@ try {
 
 /** @type {string | undefined} */
 let command
+// EDITOR_PREVIEW=1 builds the Visual Editor's preview: a Cloudflare Worker that renders on request (drafts, live preview)
+const editorPreview = !!process.env.EDITOR_PREVIEW
 
 export default defineConfig({
   site: process.env.SITE_URL,
   // `about.html`, which Cloudflare Pages serves at `/about`: no trailing slashes, as in the canonical URLs
   build: { format: 'file' },
+  // No sessions or image transforms (Storyblok resizes images), so the Worker needs no KV or Images binding
+  ...(editorPreview && { adapter: cloudflare({ imageService: 'passthrough' }), session: false }),
   integrations: [
     {
-      // The build is static (webhooks rebuild it). The dev server, which the Visual Editor uses, renders on request
-      // for drafts and live preview.
-      name: 'render-on-request-in-dev',
+      // The site build is static (webhooks rebuild it). The dev server and the editor preview render on request.
+      name: 'render-on-request-for-editor',
       hooks: {
         'astro:config:setup': (options) => {
           command = options.command
         },
         'astro:route:setup': ({ route }) => {
-          if (command === 'dev') route.prerender = false
+          if (command === 'dev' || editorPreview) route.prerender = false
         },
       },
     },
